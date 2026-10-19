@@ -368,6 +368,14 @@
             font-family: inherit !important;
         }
 
+        /* 募集停止日（人数充足）の「満」表示 */
+        .flatpickr-day.recruit-full { position: relative; }
+        .flatpickr-day .full-mark {
+            position: absolute; top: 2px; right: 2px;
+            font-size: 9px; line-height: 1; font-weight: 700;
+            color: #fff; background: #ef4444; border-radius: 3px; padding: 1px 2px;
+        }
+
         /* ===== Android限定スタイル（白基調維持） ===== */
         .is-android #auth-overlay {
             background:
@@ -572,8 +580,10 @@
     let staffList = [];
     let customDefaults = {};
     let testScheduleData = [];
+    let holidayCfg = {};
+    let recruitClosed = {};  // { "YYYY-MM-DD": ["チューター", ...] } 募集停止中の職種
 
-    const fp = flatpickr("#date-picker", { 
+    const fp = flatpickr("#date-picker", {
         mode: "multiple", 
         dateFormat: "Y-m-d", 
         locale: "ja", 
@@ -588,6 +598,18 @@
                     document.getElementById('end-time').value = customDefaults[fDate].end_time;
                 }
                 autoFillTestTime(fDate);
+            }
+        },
+        // 選択中の職種で募集停止中の日に「満」の印を付ける
+        onDayCreate: function(dObj, dStr, instance, dayElem) {
+            const ds = flatpickr.formatDate(dayElem.dateObj, "Y-m-d");
+            if (isRecruitClosed(ds, document.getElementById('role-select').value)) {
+                dayElem.classList.add('recruit-full');
+                dayElem.title = '募集締切（人数充足）';
+                const mark = document.createElement('span');
+                mark.className = 'full-mark';
+                mark.textContent = '満';
+                dayElem.appendChild(mark);
             }
         }
     });
@@ -616,21 +638,14 @@
         }
         loadTestInfo();
 
-        // 休校日設定の反映（定休曜日＋特定日を選択不可にする）
+        // 休校日設定の取得
         const { data: holidayData } = await _supabase.from('settings').select('value').eq('key', 'holiday_config');
         if (holidayData && holidayData[0]) {
-            try {
-                const cfg = JSON.parse(holidayData[0].value);
-                const disableList = [];
-                if (cfg.weekdays?.length) {
-                    disableList.push(function(date) {
-                        return cfg.weekdays.includes(date.getDay());
-                    });
-                }
-                if (cfg.dates?.length) disableList.push(...cfg.dates);
-                if (disableList.length) fp.set('disable', disableList);
-            } catch(e) { console.error(e); }
+            try { holidayCfg = JSON.parse(holidayData[0].value) || {}; } catch(e) { console.error(e); }
         }
+        // 募集停止日の取得 → 休校日＋募集停止日を選択不可にする
+        await loadRecruitClosed();
+        applyDateRules(true);
     }
 
     document.getElementById('auth-name-select').onchange = function() {
@@ -668,6 +683,7 @@
             roleSelect.options[0].disabled = true;
             roleSelect.value = "事務";
         }
+        applyDateRules(true);
         loadMyHistory();
     };
 
@@ -716,6 +732,13 @@
 
         if (!dates.length) return alert("日付を選択してください");
 
+        // 送信直前に最新の募集停止状況を確認（画面を開いたままの間に停止された場合の対策）
+        await loadRecruitClosed();
+        const blocked = applyDateRules(true);
+        if (blocked.length) {
+            return alert(`${role}は次の日の募集を締め切りました（人数充足）：\n${blocked.map(fmtMD).join('、')}\n選択から外しました。内容を確認して、もう一度送信してください。`);
+        }
+
         const insertData = dates.map(d => ({
             staff_name: currentUser.name,
             role: role,
@@ -746,8 +769,51 @@
         }
     }
 
-    // 職種が「テスト監督」に変わったとき、選択中の日付があれば自動入力
+    // ===== 募集停止日（人数充足） =====
+    async function loadRecruitClosed() {
+        const { data, error } = await _supabase.from('settings').select('value').eq('key', 'recruit_closed');
+        if (error) { console.error(error); return; }  // 取得失敗時は前回の状態を維持
+        recruitClosed = {};
+        if (data && data[0]) {
+            try { recruitClosed = JSON.parse(data[0].value) || {}; } catch(e) { console.error(e); }
+        }
+    }
+
+    function isRecruitClosed(dateStr, role) {
+        return (recruitClosed[dateStr] || []).includes(role);
+    }
+
+    function fmtMD(dateStr) {
+        const p = dateStr.split('-');
+        return `${parseInt(p[1])}/${parseInt(p[2])}`;
+    }
+
+    // 休校日＋選択中の職種の募集停止日を選べなくする。選択済みの停止日は外し、外した日を返す
+    function applyDateRules(silent) {
+        const role = document.getElementById('role-select').value;
+        const removed = fp.selectedDates
+            .map(d => flatpickr.formatDate(d, "Y-m-d"))
+            .filter(ds => isRecruitClosed(ds, role));
+        const kept = fp.selectedDates.filter(d => !isRecruitClosed(flatpickr.formatDate(d, "Y-m-d"), role));
+
+        const disableList = [];
+        if (holidayCfg.weekdays?.length) {
+            disableList.push(date => holidayCfg.weekdays.includes(date.getDay()));
+        }
+        if (holidayCfg.dates?.length) disableList.push(...holidayCfg.dates);
+        disableList.push(date => isRecruitClosed(flatpickr.formatDate(date, "Y-m-d"), role));
+        fp.set('disable', disableList);
+        fp.setDate(kept, false);
+
+        if (removed.length && !silent) {
+            alert(`${role}は次の日の募集を締め切りました（人数充足）：\n${removed.map(fmtMD).join('、')}\n選択から外しました。`);
+        }
+        return removed;
+    }
+
+    // 職種が変わったとき：募集停止日を切り替え、テスト監督なら選択中の日付で時刻を自動入力
     document.getElementById('role-select').addEventListener('change', function() {
+        applyDateRules();
         const dates = fp.selectedDates;
         if (dates.length > 0) {
             const fDate = flatpickr.formatDate(dates[dates.length - 1], "Y-m-d");
@@ -767,8 +833,10 @@
             months.push(m === 11 ? { y: y + 1, m: 0 } : { y, m: m + 1 });
         }
 
+        const todayStr = flatpickr.formatDate(today, "Y-m-d");
         const relevant = testScheduleData
             .filter(t => {
+                if (t.date < todayStr) return false;  // 過ぎた日程は表示しない
                 const dt = new Date(t.date + 'T00:00:00');
                 return months.some(mon => dt.getFullYear() === mon.y && dt.getMonth() === mon.m);
             })

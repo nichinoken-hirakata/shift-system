@@ -3,210 +3,409 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>管理者パネル - 枚方駅前校</title>
+    <title>シフト管理（管理者） - 枚方駅前校</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ja.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        body { font-family: -apple-system, sans-serif; background-color: #f8fafc; margin: 0; padding: 20px; color: #1e293b; }
-        .container { max-width: 1100px; margin: 0 auto; }
-        .section { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        h2 { font-size: 1rem; border-left: 4px solid #3b82f6; padding-left: 10px; margin-bottom: 15px; margin-top: 0; }
-        .btn { padding: 10px 20px; background-color: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
-        .btn-confirm { background-color: #f59e0b; padding: 12px 24px; }
-        .staff-grid { display: flex; flex-wrap: wrap; gap: 10px; }
-        .tag { background: #f1f5f9; padding: 8px; border-radius: 8px; border: 1px solid #e2e8f0; display: flex; align-items: center; gap: 8px; min-width: 180px; font-size: 0.9rem; }
-        #calendar { background: white; border-radius: 8px; padding: 10px; border: 1px solid #e2e8f0; }
-        .fc-event-title { cursor: pointer; }
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center; }
-        .modal-content { background: white; padding: 20px; border-radius: 12px; width: 320px; }
-        input[type="text"], input[type="time"], select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
-        label { font-size: 0.8rem; color: #64748b; font-weight: bold; }
-        /* 凡例（追加分） */
-        .legend { display: flex; gap: 15px; margin-bottom: 15px; font-size: 0.85rem; flex-wrap: wrap; }
-        .legend-item { display: flex; align-items: center; gap: 5px; }
-        .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+        :root {
+            --bg:#f5f6fa; --surface:#fff; --line:#e6e8ef; --line2:#eef0f5;
+            --text:#0f172a; --muted:#64748b; --faint:#94a3b8;
+            --accent:#4f46e5; --accent-h:#4338ca; --accent-soft:#eef2ff;
+            --side:#0f172a; --side-2:#1e293b;
+            --tutor:#ef4444; --proctor:#f59e0b; --office:#10b981; --cancel:#94a3b8;
+            --danger:#dc2626; --radius:14px;
+        }
+        * { box-sizing:border-box; }
+        body { margin:0; background:var(--bg); color:var(--text); font-size:14px; line-height:1.6;
+            font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif; }
+        svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+
+        /* ===== レイアウト ===== */
+        .side { width:232px; background:var(--side); color:#cbd5e1; position:fixed; inset:0 auto 0 0; display:flex; flex-direction:column; padding:22px 14px; z-index:40; }
+        .brand { display:flex; align-items:center; gap:10px; padding:0 8px 22px; color:#fff; }
+        .brand .logo { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#6366f1,#8b5cf6); display:grid; place-items:center; font-weight:800; }
+        .brand b { display:block; font-size:15px; letter-spacing:.02em; }
+        .brand small { color:#94a3b8; font-size:11px; }
+        .nav a { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:10px; color:#cbd5e1; text-decoration:none; font-weight:600; margin-bottom:2px; cursor:pointer; }
+        .nav a:hover { background:var(--side-2); color:#fff; }
+        .nav a.on { background:#fff; color:var(--side); }
+        .nav .cnt { margin-left:auto; background:#f43f5e; color:#fff; font-size:11px; padding:1px 7px; border-radius:999px; }
+        .side .foot { margin-top:auto; padding:12px 8px 0; border-top:1px solid #1e293b; }
+        .side .foot a { display:flex; align-items:center; gap:8px; color:#94a3b8; text-decoration:none; font-size:12.5px; padding:6px 0; }
+        .side .foot a:hover { color:#fff; }
+
+        .main { margin-left:232px; min-width:0; }
+        .top { position:sticky; top:0; z-index:20; background:rgba(245,246,250,.88); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+            display:flex; align-items:center; gap:16px; padding:18px 32px; border-bottom:1px solid var(--line); }
+        .top h1 { margin:0; font-size:20px; letter-spacing:.01em; }
+        .top p { margin:0; color:var(--muted); font-size:12.5px; }
+        .top .right { margin-left:auto; display:flex; align-items:center; gap:10px; }
+        .pending { display:flex; align-items:center; gap:6px; background:#fff1f2; color:#be123c; font-weight:700; font-size:12.5px; padding:6px 12px; border-radius:999px; }
+        .pending::before { content:""; width:7px; height:7px; border-radius:50%; background:#f43f5e; }
+        .content { padding:28px 32px 60px; max-width:1180px; }
+        .page { display:none; }
+        .page.on { display:block; animation:fade .2s ease; }
+        @keyframes fade { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+        [hidden] { display:none !important; }
+
+        /* ===== 部品 ===== */
+        .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:22px; }
+        .card h2 { margin:0; font-size:15px; }
+        .card .sub { color:var(--muted); font-size:12.5px; margin:2px 0 0; }
+        .card-h { display:flex; align-items:flex-start; gap:12px; margin-bottom:18px; flex-wrap:wrap; }
+        .card-h .act { margin-left:auto; display:flex; gap:8px; }
+        .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
+        .stack { display:flex; flex-direction:column; gap:20px; }
+
+        .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; height:40px; padding:0 16px; border-radius:10px;
+            font:inherit; font-weight:700; border:1px solid transparent; cursor:pointer; white-space:nowrap; transition:.15s; }
+        .btn svg.i { width:16px; height:16px; }
+        .btn-primary { background:var(--accent); color:#fff; box-shadow:0 1px 2px rgba(79,70,229,.3); }
+        .btn-primary:hover { background:var(--accent-h); }
+        .btn-ghost { background:#fff; color:var(--text); border-color:var(--line); }
+        .btn-ghost:hover { border-color:#cbd5e1; background:#fafbff; }
+        .btn-danger { background:#fff; color:var(--danger); border-color:#fecaca; }
+        .btn-danger:hover { background:#fef2f2; }
+        .btn-block { width:100%; }
+        .icon-btn { width:32px; height:32px; display:grid; place-items:center; border-radius:8px; border:1px solid transparent; background:none; color:var(--faint); cursor:pointer; }
+        .icon-btn:hover { background:var(--line2); color:var(--text); }
+        .icon-btn.del:hover { background:#fef2f2; color:var(--danger); }
+        .icon-btn svg.i { width:16px; height:16px; }
+
+        .field { margin-bottom:14px; }
+        .field > label, .lbl { display:block; font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px; }
+        input[type=text], input[type=time], select, textarea { width:100%; height:40px; padding:0 12px; border:1px solid var(--line); border-radius:10px;
+            font:inherit; font-size:16px; background:#fff; color:var(--text); outline:none; transition:.15s; }
+        textarea { height:auto; padding:10px 12px; resize:vertical; }
+        input:focus, select:focus, textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+        .row { display:grid; gap:10px; }
+        .row.t2 { grid-template-columns:1fr 1fr; }
+
+        /* チェックボックス型のチップ（曜日・職種） */
+        .chips { display:flex; flex-wrap:wrap; gap:6px; }
+        .chip-cb { height:34px; padding:0 14px; border-radius:999px; border:1px solid var(--line); background:#fff; font-weight:600; color:var(--muted);
+            cursor:pointer; display:inline-flex; align-items:center; user-select:none; transition:.15s; }
+        .chip-cb.sq { width:40px; padding:0; justify-content:center; }
+        .chip-cb input { display:none; }
+        .chip-cb:hover { border-color:#cbd5e1; }
+        .chip-cb:has(input:checked) { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+        .dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+        .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:6px; }
+        .legend span { display:flex; align-items:center; gap:6px; }
+        .badge { font-size:11px; font-weight:700; padding:2px 8px; border-radius:6px; white-space:nowrap; }
+        .b-test { background:#eef2ff; color:#4338ca; }
+        .b-mae { background:#f5f3ff; color:#7c3aed; }
+
+        /* 数値カード */
+        .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px; }
+        .kpi { background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:18px 20px; display:flex; align-items:center; gap:14px; }
+        .kpi .ic { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; }
+        .kpi .n { font-size:24px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; }
+        .kpi .n small { font-size:13px; }
+        .kpi .l { color:var(--muted); font-size:12px; }
+
+        /* 一覧 */
+        .list { border:1px solid var(--line2); border-radius:12px; overflow:hidden; }
+        .list.scroll { max-height:520px; overflow-y:auto; }
+        .li { display:flex; align-items:center; gap:12px; padding:10px 14px; border-bottom:1px solid var(--line2); background:#fff; flex-wrap:wrap; }
+        .li:last-child { border-bottom:0; }
+        .li.past { opacity:.45; }
+        .li .date { font-weight:800; font-variant-numeric:tabular-nums; min-width:86px; }
+        .li .meta { color:var(--muted); font-size:12.5px; }
+        .li .tail { margin-left:auto; display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+        .role-pill { display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 4px 0 10px; border-radius:999px; color:#fff; font-size:12px; font-weight:700; }
+        .role-pill button { border:0; background:rgba(255,255,255,.28); color:#fff; border-radius:999px; height:20px; padding:0 8px; font-size:11px; cursor:pointer; }
+        .role-pill button:hover { background:rgba(255,255,255,.45); }
+        .empty { color:var(--faint); text-align:center; padding:18px; font-size:13px; margin:0; }
+
+        .notice-now { background:var(--accent-soft); border-radius:12px; padding:14px 16px; white-space:pre-wrap; font-size:13px; color:#3730a3; margin-bottom:14px; max-height:190px; overflow:auto; }
+        .notice-now .cap { display:block; font-size:11px; font-weight:700; color:#6366f1; margin-bottom:4px; letter-spacing:.05em; }
+
+        /* スイッチ */
+        .sw-wrap { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); font-weight:600; margin-right:6px; }
+        .sw { position:relative; width:38px; height:22px; flex-shrink:0; }
+        .sw input { display:none; }
+        .sw span { position:absolute; inset:0; background:#cbd5e1; border-radius:999px; transition:.2s; cursor:pointer; }
+        .sw span::after { content:""; position:absolute; width:16px; height:16px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; box-shadow:0 1px 2px rgba(0,0,0,.2); }
+        .sw input:checked + span { background:var(--accent); }
+        .sw input:checked + span::after { transform:translateX(16px); }
+        .avatar { width:32px; height:32px; border-radius:50%; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; font-weight:800; font-size:13px; flex-shrink:0; }
+
+        .danger-zone { border-color:#fecaca; }
+        .danger-zone h2 { color:var(--danger); }
+
+        /* カレンダー */
+        #calendar { --fc-border-color:var(--line2); --fc-today-bg-color:#f5f7ff; --fc-button-bg-color:#fff; --fc-button-border-color:var(--line);
+            --fc-button-text-color:var(--text); --fc-button-hover-bg-color:#f8fafc; --fc-button-hover-border-color:#cbd5e1;
+            --fc-button-active-bg-color:var(--accent-soft); --fc-button-active-border-color:var(--accent); }
+        .fc .fc-toolbar-title { font-size:17px; font-weight:800; }
+        .fc .fc-button { border-radius:9px !important; font-weight:700; box-shadow:none !important; padding:5px 12px; }
+        .fc .fc-col-header-cell-cushion { color:var(--muted); font-size:12px; font-weight:700; padding:8px 0; }
+        .fc .fc-daygrid-day-number { font-size:12px; color:var(--muted); font-weight:700; }
+        .fc .fc-daygrid-event { border:0 !important; border-radius:6px; padding:1px 5px; font-size:11.5px; font-weight:600; cursor:pointer; }
+        .fc-day-sat .fc-daygrid-day-number { color:#2563eb; }
+        .fc-day-sun .fc-daygrid-day-number { color:#e11d48; }
+        .fc .unconf { opacity:.55; outline:1.5px dashed rgba(15,23,42,.4); outline-offset:-1.5px; }
+
+        /* モーダル */
+        .modal { position:fixed; inset:0; background:rgba(15,23,42,.45); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); display:none; align-items:center; justify-content:center; z-index:100; padding:16px; }
+        .modal .box { background:#fff; border-radius:18px; width:420px; max-width:100%; max-height:calc(100vh - 32px); overflow:auto; padding:24px; box-shadow:0 20px 50px rgba(15,23,42,.25); }
+        .modal .box h3 { margin:0 0 16px; font-size:16px; }
+        .modal .foot { display:flex; align-items:center; gap:8px; margin-top:18px; }
+        .modal .foot .gap { flex:1; }
+        .note-box { background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:13px; }
+        .note-box b { color:#b45309; }
+        .check-row { display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; margin-bottom:8px; cursor:pointer; font-weight:600; }
+        .check-row input { width:16px; height:16px; margin:0; accent-color:var(--accent); }
+        .check-row.cancel { color:var(--danger); }
+        .check-row.confirm { color:#047857; background:#f0fdf4; border-color:#bbf7d0; }
+
+        /* ===== スマホ ===== */
+        .bottom { display:none; }
+        @media (max-width:900px) {
+            .side { display:none; }
+            .main { margin-left:0; }
+            .top { padding:14px 16px; }
+            .top h1 { font-size:17px; }
+            .top p, .pending { display:none; }
+            .content { padding:16px 16px 96px; }
+            .grid2 { grid-template-columns:1fr; }
+            .kpis { grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; }
+            .kpi { padding:12px; flex-direction:column; align-items:flex-start; gap:2px; }
+            .kpi .ic { display:none; }
+            .kpi .n { font-size:20px; }
+            .kpi .l { font-size:11px; }
+            .card { padding:18px; }
+            .test-form { grid-template-columns:1fr 1fr !important; }
+            .test-form .full { grid-column:1 / -1; }
+            .bottom { display:flex; position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); z-index:30; padding:6px 4px calc(6px + env(safe-area-inset-bottom)); }
+            .bottom a { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10.5px; font-weight:700; color:var(--faint); text-decoration:none; padding:4px 0; cursor:pointer; }
+            .bottom a.on { color:var(--accent); }
+        }
     </style>
 </head>
 <body>
+<svg style="display:none" aria-hidden="true">
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-mega" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+</svg>
 
-<div class="container">
-    <header><h1>管理者パネル</h1></header>
+<aside class="side">
+    <div class="brand"><div class="logo">S</div><div><b>シフト管理</b><small>枚方駅前校</small></div></div>
+    <nav class="nav">
+        <a data-p="shift" class="on"><svg class="i"><use href="#i-cal"/></svg>シフト<span class="cnt" id="nav-pending" hidden>0</span></a>
+        <a data-p="recruit"><svg class="i"><use href="#i-mega"/></svg>募集・お知らせ</a>
+        <a data-p="test"><svg class="i"><use href="#i-clip"/></svg>テスト日程</a>
+        <a data-p="staff"><svg class="i"><use href="#i-users"/></svg>スタッフ</a>
+        <a data-p="settings"><svg class="i"><use href="#i-set"/></svg>設定</a>
+    </nav>
+    <div class="foot">
+        <a href="index.html" target="_blank"><svg class="i"><use href="#i-ext"/></svg>希望入力画面を開く</a>
+        <a href="view.html" target="_blank"><svg class="i"><use href="#i-ext"/></svg>確定シフト表を開く</a>
+    </div>
+</aside>
 
-    <div style="display:flex; gap:20px; flex-wrap: wrap; margin-bottom: 20px;">
-        
-        <div style="flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 20px;">
-            
-            <div class="section" style="margin-bottom:0;">
-                <h2>管理者による代行入力</h2>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-                    <div>
-                        <label>スタッフ</label>
-                        <select id="proxy-staff"><option value="">スタッフを選択</option></select>
+<main class="main">
+    <header class="top">
+        <div><h1 id="page-title">シフト</h1><p id="page-sub">希望の確認・確定と、代行入力</p></div>
+        <div class="right">
+            <span class="pending" id="pending-pill" hidden>未確定 0件</span>
+            <button id="batch-confirm-btn" class="btn btn-primary" title="未確定の希望をすべて確定して、確定シフト表に公開します"><svg class="i"><use href="#i-check"/></svg>一括確定</button>
+        </div>
+    </header>
+
+    <div class="content">
+
+        <!-- ① シフト -->
+        <section class="page on" id="p-shift">
+            <div class="kpis">
+                <div class="kpi"><div class="ic" style="background:#fff1f2;color:#e11d48"><svg class="i"><use href="#i-inbox"/></svg></div><div><div class="n" id="kpi-pending">–</div><div class="l">未確定の希望</div></div></div>
+                <div class="kpi"><div class="ic" style="background:#ecfdf5;color:#059669"><svg class="i"><use href="#i-check"/></svg></div><div><div class="n" id="kpi-confirmed">–</div><div class="l">今月の確定シフト</div></div></div>
+                <div class="kpi"><div class="ic" style="background:#fff7ed;color:#ea580c"><svg class="i"><use href="#i-ban"/></svg></div><div><div class="n"><span id="kpi-closed">–</span><small> 日</small></div><div class="l">募集停止中</div></div></div>
+            </div>
+            <div class="card">
+                <div class="card-h">
+                    <div><h2>シフトカレンダー</h2>
+                        <div class="legend">
+                            <span><i class="dot" style="background:var(--tutor)"></i>チューター</span>
+                            <span><i class="dot" style="background:var(--proctor)"></i>テスト監督</span>
+                            <span><i class="dot" style="background:var(--office)"></i>事務</span>
+                            <span><i class="dot" style="background:var(--cancel)"></i>欠勤</span>
+                            <span><i class="dot" style="background:#cbd5e1;outline:1.5px dashed #64748b"></i>未確定</span>
+                            <span>✉️ メッセージあり</span>
+                        </div>
                     </div>
-                    <div>
-                        <label>日付</label>
-                        <input type="text" id="proxy-date" placeholder="日付を選択">
+                    <div class="act"><button class="btn btn-ghost" onclick="openProxyModal()"><svg class="i"><use href="#i-plus"/></svg>代行入力</button></div>
+                </div>
+                <div id="calendar"></div>
+            </div>
+        </section>
+
+        <!-- ② 募集・お知らせ -->
+        <section class="page" id="p-recruit">
+            <div class="grid2">
+                <div class="stack">
+                    <div class="card">
+                        <div class="card-h"><div><h2>全体のお知らせ</h2><p class="sub">講師の入力画面の一番上に表示されます</p></div></div>
+                        <div class="notice-now"><span class="cap">表示中</span><span id="current-notice">読み込み中...</span></div>
+                        <div class="field"><label>新しいお知らせ</label>
+                            <textarea id="notice-input" rows="5" placeholder="例：【3月の基本シフト】&#13;&#10;月・火 16:30〜21:15&#13;&#10;水 17:00〜21:00"></textarea>
+                        </div>
+                        <button id="update-notice-btn" class="btn btn-primary btn-block">お知らせを更新</button>
+                    </div>
+                    <div class="card">
+                        <div class="card-h"><div><h2>デフォルトの勤務時間</h2><p class="sub">選んだ日の、入力画面での初期の時刻を変えます</p></div></div>
+                        <div class="field"><label>日付（複数可）</label><input type="text" id="default-date-picker" placeholder="日付を選択"></div>
+                        <div class="row t2 field"><input type="time" id="def-start" value="16:30"><input type="time" id="def-end" value="21:15"></div>
+                        <button id="save-default-btn" class="btn btn-ghost btn-block">時間を設定</button>
                     </div>
                 </div>
-                <div style="display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 10px; align-items: center; margin-bottom: 10px;">
-                    <div>
-                        <label>職種</label>
-                        <select id="proxy-role">
-                            <option value="チューター">チューター</option>
-                            <option value="事務">事務</option>
-                            <option value="テスト監督">テスト監督</option>
+                <div class="stack">
+                    <div class="card">
+                        <div class="card-h"><div><h2>募集停止（人数充足）</h2><p class="sub">入力画面でその職種を選ぶと、その日が「満」になり選べなくなります。出された希望は残ります</p></div></div>
+                        <div class="field"><label>日付（複数可）</label><input type="text" id="closed-dates-picker" placeholder="日付を選択"></div>
+                        <div class="field"><span class="lbl">止める職種</span><div class="chips" id="closed-roles"></div></div>
+                        <button id="add-closed-btn" class="btn btn-primary btn-block">募集を停止</button>
+                        <div class="list" id="closed-list" style="margin-top:16px"><p class="empty">読み込み中...</p></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-h"><div><h2>休校日</h2><p class="sub">入力画面で選べなくなり、確定表で黒く表示されます</p></div></div>
+                        <div class="field"><span class="lbl">定休曜日</span><div class="chips" id="holiday-weekdays"></div></div>
+                        <div class="field"><label>特定の休校日（複数可）</label><input type="text" id="holiday-dates-picker" placeholder="休校日を選択"></div>
+                        <button id="save-holiday-btn" class="btn btn-ghost btn-block">休校日を保存</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ③ テスト日程 -->
+        <section class="page" id="p-test">
+            <div class="card" style="margin-bottom:20px">
+                <div class="card-h"><div><h2>日程を追加</h2><p class="sub">テスト日・前受け日を1件ずつ追加します</p></div></div>
+                <div class="row test-form" style="grid-template-columns:1.1fr 1.4fr .8fr 1fr auto; align-items:end;">
+                    <div><label class="lbl">日付</label><input type="text" id="test-date-input" placeholder="日付を選択"></div>
+                    <div><label class="lbl">表示名</label><input type="text" id="test-display" placeholder="例：4・5年学育⑤"></div>
+                    <div><label class="lbl">学年</label><input type="text" id="test-grades" placeholder="例：4,5"></div>
+                    <div><label class="lbl">種別</label>
+                        <select id="test-type">
+                            <option value="test">テスト</option>
+                            <option value="mae_uke">前受け</option>
                         </select>
                     </div>
-                    <div>
-                        <label>開始</label>
-                        <input type="time" id="proxy-start" value="16:30">
+                    <button id="add-test-btn" class="btn btn-primary full"><svg class="i"><use href="#i-plus"/></svg>追加</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-h"><div><h2>登録済みの日程</h2><p class="sub" id="test-count"></p></div></div>
+                <div class="list scroll" id="test-list"><p class="empty">読み込み中...</p></div>
+            </div>
+        </section>
+
+        <!-- ④ スタッフ -->
+        <section class="page" id="p-staff">
+            <div class="card">
+                <div class="card-h"><div><h2>スタッフ</h2><p class="sub">スイッチがオン＝チューター資格あり</p></div>
+                    <div class="act" style="width:360px; max-width:100%;">
+                        <input type="text" id="new-staff-name" placeholder="氏名を入力して追加">
+                        <button id="add-staff-btn" class="btn btn-primary"><svg class="i"><use href="#i-plus"/></svg>追加</button>
                     </div>
-                    <div>
-                        <label>終了</label>
-                        <input type="time" id="proxy-end" value="21:15">
+                </div>
+                <div class="list" id="staff-tags"><p class="empty">読み込み中...</p></div>
+            </div>
+        </section>
+
+        <!-- ⑤ 設定 -->
+        <section class="page" id="p-settings">
+            <div class="stack" style="max-width:720px">
+                <div class="card">
+                    <div class="card-h"><div><h2>LINE / LINE WORKS 通知</h2><p class="sub">Webhook URL を保存します（引継ぎ用）</p></div></div>
+                    <div class="row" style="grid-template-columns:1fr auto;"><input type="text" id="webhook-url" placeholder="https://..."><button id="save-settings-btn" class="btn btn-ghost">保存</button></div>
+                </div>
+                <div class="card danger-zone">
+                    <div class="card-h"><div><h2>危険な操作</h2><p class="sub">元に戻せません</p></div></div>
+                    <div class="li" style="padding:0; border:0;">
+                        <div><b>1年以上前のシフトを削除</b><div class="meta">名前・日時などをすべて消去します</div></div>
+                        <span class="tail"><button id="cleanup-btn" class="btn btn-danger"><svg class="i"><use href="#i-trash"/></svg>削除する</button></span>
                     </div>
                 </div>
-                <button id="proxy-submit-btn" class="btn" style="width:100%; background-color:#3b82f6;">シフトを登録</button>
             </div>
+        </section>
 
-            <div class="section" style="margin-bottom:0;">
-                <h2>デフォルトシフト時間の設定</h2>
-                <label>日付を選択（複数可）</label>
-                <input type="text" id="default-date-picker" placeholder="日付を選択" style="margin-bottom:10px; margin-top:5px;">
-                <div style="display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin-bottom: 10px;">
-                    <input type="time" id="def-start" value="16:30">
-                    <span style="text-align:center;">〜</span>
-                    <input type="time" id="def-end" value="21:15">
-                </div>
-                <button id="save-default-btn" class="btn" style="width:100%; background-color:#10b981;">時間を一括設定</button>
-            </div>
-
-            <div class="section" style="margin-bottom:0;">
-                <h2>休校日の設定</h2>
-                <label>定休曜日（複数選択可）</label>
-                <div id="holiday-weekdays" style="display:flex; gap:6px; margin-top:5px; margin-bottom:15px; flex-wrap:wrap;"></div>
-                <label>特定の休校日（イレギュラー・複数選択可）</label>
-                <input type="text" id="holiday-dates-picker" placeholder="休校日を選択" style="margin-top:5px; margin-bottom:10px;">
-                <button id="save-holiday-btn" class="btn" style="width:100%; background-color:#ef4444;">休校日を保存</button>
-                <p style="font-size:0.75rem; color:#64748b; margin-top:8px;">
-                    ※保存すると、アルバイトのシフト希望入力画面ではその日が選択できなくなり、確定表では黒く塗りつぶされます。
-                </p>
-            </div>
-
-        </div>
-
-        <div style="flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 20px;">
-            
-            <div class="section" style="margin-bottom:0;">
-                <h2>新規アルバイトの登録</h2>
-                <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-                    <input type="text" id="new-staff-name" placeholder="氏名を入力">
-                    <button id="add-staff-btn" class="btn">追加</button>
-                </div>
-                <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px;">
-                    ※名前左のチェック：入っていると「チューター資格あり」として扱われます。
-                </p>
-                <div class="legend" style="background: #f8fafc; padding: 10px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #e2e8f0;">
-                <div class="legend-item"><input type="checkbox" checked disabled style="margin:0;"> チューター資格あり</div>
-                <div class="legend-item"><span>🔄</span> パスワード初期化</div>
-                <div class="legend-item"><span style="color:#ef4444; font-weight:bold;">×</span> 削除</div>
-            </div>
-                <div id="staff-tags" class="staff-grid">読み込み中...</div>
-            </div>
-
-            <div class="section" style="margin-bottom:0;">
-                <h2>全体お知らせ更新</h2>
-                <label style="color:#0ea5e9;">📢 現在、講師画面に表示中のお知らせ</label>
-                <div id="current-notice" style="margin-top:5px; margin-bottom:12px; padding:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; font-size:0.9rem; color:#0c4a6e; white-space:pre-wrap; min-height:2.4em;">読み込み中...</div>
-                <label>新しく表示するお知らせを入力（保存すると上の内容と入れ替わります）</label>
-                <textarea id="notice-input" rows="5" style="margin-top:5px; margin-bottom:10px; font-family:inherit;" placeholder="例：【3月の基本シフト】&#13;&#10;月・火 16:30〜21:15&#13;&#10;水 17:00〜21:00"></textarea>
-                <button id="update-notice-btn" class="btn" style="width:100%;">お知らせを保存</button>
-            </div>
-
-        </div>
     </div>
+</main>
 
-    <div class="section" style="background: #fff7ed;">
-        <button id="batch-confirm-btn" class="btn btn-confirm" style="width:100%;">未確定の希望を一括確定する（閲覧ページへ公開）</button>
-    </div>
+<nav class="bottom">
+    <a data-p="shift" class="on"><svg class="i"><use href="#i-cal"/></svg>シフト</a>
+    <a data-p="recruit"><svg class="i"><use href="#i-mega"/></svg>募集</a>
+    <a data-p="test"><svg class="i"><use href="#i-clip"/></svg>テスト</a>
+    <a data-p="staff"><svg class="i"><use href="#i-users"/></svg>スタッフ</a>
+    <a data-p="settings"><svg class="i"><use href="#i-set"/></svg>設定</a>
+</nav>
 
-    <div class="section">
-        <h2>📝 テスト・前受け日程管理</h2>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:8px;">
-            <div><label>テスト日</label><input type="text" id="test-date-input" placeholder="日付を選択" style="margin-top:4px;"></div>
-            <div><label>表示名（略称）</label><input type="text" id="test-display" placeholder="例：学育⑤（3〜5年）" style="margin-top:4px;"></div>
+<!-- 代行入力 -->
+<div id="proxy-modal" class="modal">
+    <div class="box">
+        <h3>代行入力</h3>
+        <div class="row t2">
+            <div class="field"><label>スタッフ</label><select id="proxy-staff"><option value="">スタッフを選択</option></select></div>
+            <div class="field"><label>日付</label><input type="text" id="proxy-date" placeholder="日付を選択"></div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:10px; align-items:end;">
-            <div>
-                <label>対象学年</label>
-                <input type="text" id="test-grades" placeholder="例：3,4,5,6" style="margin-top:4px;">
-            </div>
-            <div>
-                <label>種別</label>
-                <select id="test-type" style="margin-top:4px;">
-                    <option value="test">通常テスト（土日）</option>
-                    <option value="mae_uke">前受け（木・金）</option>
-                </select>
-            </div>
-            <button id="add-test-btn" class="btn" style="background:#8b5cf6;">追加</button>
+        <div class="field"><label>職種</label>
+            <select id="proxy-role">
+                <option value="チューター">チューター</option>
+                <option value="事務">事務</option>
+                <option value="テスト監督">テスト監督</option>
+            </select>
         </div>
-        <div id="test-list" style="background:#f8fafc; border-radius:8px; padding:10px; max-height:320px; overflow-y:auto; margin-bottom:16px; font-size:0.85rem;">読み込み中...</div>
-
-        <div style="background:#fef2f2; padding:12px; border-radius:8px; border:1px solid #fecaca;">
-            <p style="font-size:0.8rem; color:#991b1b; margin:0 0 8px;"><strong>🗑 データクリーンアップ</strong><br>1年以上前のシフトデータを削除します（名前・日時など全て消去）。</p>
-            <button id="cleanup-btn" class="btn" style="background:#ef4444; width:100%;">1年以上前のシフトを削除</button>
+        <div class="row t2">
+            <div class="field"><label>開始</label><input type="time" id="proxy-start" value="16:30"></div>
+            <div class="field"><label>終了</label><input type="time" id="proxy-end" value="21:15"></div>
         </div>
-    </div>
-
-
-    <div class="section">
-        <h2>シフトカレンダー（✉️：メッセージあり）</h2>
-        <div class="legend">
-            <div class="legend-item"><span class="dot" style="background-color: #ef4444;"></span>チューター</div>
-            <div class="legend-item"><span class="dot" style="background-color: #f59e0b;"></span>テスト監督</div>
-            <div class="legend-item"><span class="dot" style="background-color: #10b981;"></span>事務</div>
-            <div class="legend-item"><span class="dot" style="background-color: #94a3b8;"></span>欠勤(キャンセル)</div>
-        </div>
-        <div id="calendar"></div>
-    </div>
-
-    <div class="section" style="background: #f0f9ff;">
-        <h2>LINE / LINE WORKS 通知設定（引継ぎ用）</h2>
-        <p style="font-size: 0.8rem; color: #64748b;">Webhook URLをここに貼り付けて保存できます。</p>
-        <input type="text" id="webhook-url" placeholder="https://..." style="margin-bottom: 10px;">
-        <button id="save-settings-btn" class="btn" style="background-color: #0ea5e9;">設定を保存</button>
+        <p class="sub" style="margin:0;color:var(--muted);font-size:12px;">※管理者が入力したシフトは確定扱いになります</p>
+        <div class="foot"><span class="gap"></span><button class="btn btn-ghost" onclick="closeProxyModal()">閉じる</button><button id="proxy-submit-btn" class="btn btn-primary">登録</button></div>
     </div>
 </div>
 
+<!-- シフト編集 -->
 <div id="edit-modal" class="modal">
-    <div class="modal-content">
-        <h3 id="edit-title" style="margin-top:0;"></h3>
-        <div id="edit-note-box" style="display:none; background:#fef3c7; padding:10px; border-radius:8px; margin-bottom:15px; font-size:0.9rem;">
-            <strong style="color:#d97706;">📝 メッセージ:</strong><br>
-            <span id="edit-note-text"></span>
+    <div class="box">
+        <h3 id="edit-title"></h3>
+        <div id="edit-note-box" class="note-box" style="display:none;">
+            <b>📝 メッセージ</b><br><span id="edit-note-text"></span>
         </div>
-        <label>職種:</label>
-        <select id="edit-role" style="margin-top:5px;">
-            <option value="チューター">チューター</option>
-            <option value="事務">事務</option>
-            <option value="テスト監督">テスト監督</option>
-        </select>
-        <label style="margin-top:10px; display:block;">勤務時間:</label>
-        <div style="display:flex; gap:10px; align-items:center; margin-top:5px; margin-bottom:15px;">
-            <input type="time" id="edit-start"><span>〜</span><input type="time" id="edit-end">
+        <div class="field"><label>職種</label>
+            <select id="edit-role">
+                <option value="チューター">チューター</option>
+                <option value="事務">事務</option>
+                <option value="テスト監督">テスト監督</option>
+            </select>
         </div>
-        <label style="color:#ef4444; display:block; margin-bottom:6px;"><input type="checkbox" id="edit-cancel"> キャンセル(欠勤)</label>
-        <label style="color:#059669; display:block; padding:6px 8px; background:#ecfdf5; border-radius:6px; border:1px solid #a7f3d0;"><input type="checkbox" id="edit-confirm"> 確定する（確定シフト表に公開）</label>
-        <div style="display:flex; justify-content:space-between; margin-top:20px;">
-            <button id="edit-delete-btn" style="background:#ef4444; color:white; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:bold;">削除</button>
-            <div>
-                <button onclick="closeModal()" class="btn" style="background:#94a3b8; margin-right:5px;">閉じる</button>
-                <button id="edit-save-btn" class="btn">保存</button>
+        <div class="field"><span class="lbl">勤務時間</span>
+            <div class="row" style="grid-template-columns:1fr auto 1fr; align-items:center;">
+                <input type="time" id="edit-start"><span style="color:var(--muted)">〜</span><input type="time" id="edit-end">
             </div>
+        </div>
+        <label class="check-row cancel"><input type="checkbox" id="edit-cancel">キャンセル（欠勤）</label>
+        <label class="check-row confirm"><input type="checkbox" id="edit-confirm">確定する（確定シフト表に公開）</label>
+        <div class="foot">
+            <button id="edit-delete-btn" class="btn btn-danger"><svg class="i"><use href="#i-trash"/></svg>削除</button>
+            <span class="gap"></span>
+            <button onclick="closeModal()" class="btn btn-ghost">閉じる</button>
+            <button id="edit-save-btn" class="btn btn-primary">保存</button>
         </div>
     </div>
 </div>
@@ -242,8 +441,8 @@
     const wdContainer = document.getElementById('holiday-weekdays');
     WEEKDAY_LABELS.forEach((lbl, idx) => {
         const wrap = document.createElement('label');
-        wrap.style.cssText = "display:flex; align-items:center; gap:4px; background:#f1f5f9; padding:6px 10px; border-radius:6px; cursor:pointer; font-size:0.9rem;";
-        wrap.innerHTML = `<input type="checkbox" value="${idx}" class="hol-wd" style="margin:0;"> ${lbl}`;
+        wrap.className = 'chip-cb sq';
+        wrap.innerHTML = `<input type="checkbox" value="${idx}" class="hol-wd">${lbl}`;
         wdContainer.appendChild(wrap);
     });
 
@@ -268,15 +467,96 @@
         if (error) { alert("保存に失敗: " + error.message); } else { alert("休校日を保存しました"); }
     };
 
+    // ===== 募集停止（人数充足） =====
+    // settings.recruit_closed に { "YYYY-MM-DD": ["チューター", ...] } で保存
+    const RECRUIT_ROLES = ['チューター', 'テスト監督', '事務'];
+    const closedFp = flatpickr("#closed-dates-picker", { mode: "multiple", dateFormat: "Y-m-d", locale: "ja", minDate: "today" });
+    const closedRolesEl = document.getElementById('closed-roles');
+    RECRUIT_ROLES.forEach(role => {
+        const wrap = document.createElement('label');
+        wrap.className = 'chip-cb';
+        wrap.innerHTML = `<input type="checkbox" value="${role}" class="closed-role">${role}`;
+        closedRolesEl.appendChild(wrap);
+    });
+
+    async function getRecruitClosed() {
+        const { data } = await _supabase.from('settings').select('value').eq('key', 'recruit_closed');
+        if (data && data[0]) {
+            try { return JSON.parse(data[0].value) || {}; } catch(e) { return {}; }
+        }
+        return {};
+    }
+
+    // 過ぎた日・職種が空の日は保存時に除く
+    async function saveRecruitClosed(map) {
+        const today = flatpickr.formatDate(new Date(), "Y-m-d");
+        const cleaned = {};
+        Object.keys(map).forEach(d => {
+            if (d >= today && map[d] && map[d].length) cleaned[d] = map[d];
+        });
+        const { error } = await _supabase.from('settings').upsert({ key: 'recruit_closed', value: JSON.stringify(cleaned) });
+        if (error) { alert('保存エラー: ' + error.message); return false; }
+        return true;
+    }
+
+    async function loadRecruitClosed() {
+        const map = await getRecruitClosed();
+        const el = document.getElementById('closed-list');
+        const today = flatpickr.formatDate(new Date(), "Y-m-d");
+        const dates = Object.keys(map).filter(d => d >= today && map[d].length).sort();
+        document.getElementById('kpi-closed').textContent = dates.length;
+        if (dates.length === 0) {
+            el.innerHTML = '<p class="empty">募集停止中の日はありません</p>';
+            return;
+        }
+        el.innerHTML = dates.map(d => {
+            const p = d.split('-');
+            const wd = WEEKDAY_LABELS[new Date(d + 'T00:00:00').getDay()];
+            const pills = map[d].map(role =>
+                `<span class="role-pill" style="background:${ROLE_COLORS[role] || '#64748b'}">${role}<button onclick="reopenRecruit('${d}','${role}')" title="この職種の募集を再開">解除</button></span>`
+            ).join('');
+            return `<div class="li"><span class="date">${parseInt(p[1])}/${parseInt(p[2])}（${wd}）</span><span class="tail" style="gap:6px">${pills}</span></div>`;
+        }).join('');
+    }
+
+    document.getElementById('add-closed-btn').onclick = async () => {
+        const dates = closedFp.selectedDates.map(d => flatpickr.formatDate(d, "Y-m-d"));
+        const roles = Array.from(document.querySelectorAll('.closed-role:checked')).map(cb => cb.value);
+        if (!dates.length) { alert('日付を選択してください'); return; }
+        if (!roles.length) { alert('止める職種にチェックを入れてください'); return; }
+        const map = await getRecruitClosed();
+        dates.forEach(d => {
+            const set = new Set([...(map[d] || []), ...roles]);
+            map[d] = RECRUIT_ROLES.filter(r => set.has(r));
+        });
+        if (!(await saveRecruitClosed(map))) return;
+        closedFp.clear();
+        document.querySelectorAll('.closed-role').forEach(cb => cb.checked = false);
+        await loadRecruitClosed();
+        alert('募集を停止しました');
+    };
+
+    window.reopenRecruit = async (date, role) => {
+        if (!confirm(`${date} の${role}の募集を再開しますか？`)) return;
+        const map = await getRecruitClosed();
+        map[date] = (map[date] || []).filter(r => r !== role);
+        if (!(await saveRecruitClosed(map))) return;
+        loadRecruitClosed();
+    };
+
     window.onload = async function() {
         calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
-            initialView: 'dayGridMonth', locale: 'ja',
+            initialView: 'dayGridMonth', locale: 'ja', height: 'auto',
+            headerToolbar: { left: 'title', center: '', right: 'prev,today,next' },
+            buttonText: { today: '今月' },
+            dayCellContent: arg => arg.dayNumberText.replace('日', ''),
             eventClick: (info) => openModal(info.event.extendedProps.raw)
         });
         calendar.render();
         fetchAll();
         loadSettings();
         loadHolidayConfig();
+        loadRecruitClosed();
 
         loadCurrentNotice();
         loadTestList();
@@ -288,11 +568,11 @@
         const box = document.getElementById('current-notice');
         if (noticeData && noticeData[0] && noticeData[0].content) {
             box.innerText = noticeData[0].content;
-            box.style.color = "#0c4a6e";
+            box.style.color = "";
             document.getElementById('notice-input').value = noticeData[0].content;
         } else {
             box.innerText = "（お知らせはまだ登録されていません）";
-            box.style.color = "#64748b";
+            box.style.color = "var(--muted)";
         }
     }
 
@@ -302,7 +582,7 @@
         
         // スタッフ管理タグの更新
         const tagContainer = document.getElementById('staff-tags');
-        tagContainer.innerHTML = "";
+        tagContainer.innerHTML = sData?.length ? "" : '<p class="empty">スタッフが登録されていません</p>';
         
         // 代行入力のセレクトボックスの初期化
         const proxyStaffSelect = document.getElementById('proxy-staff');
@@ -311,12 +591,15 @@
         sData?.forEach(s => {
             // タグ一覧
             const div = document.createElement('div');
-            div.className = 'tag';
+            div.className = 'li';
             div.innerHTML = `
-                <input type="checkbox" ${s.is_tutor ? "checked" : ""} onchange="toggleTutor('${s.name}', ${s.is_tutor})">
-                <span style="flex-grow:1;">${s.name}さん</span>
-                <span style="color:#3b82f6; cursor:pointer; margin-right:10px;" title="パスワード初期化" onclick="resetPassword('${s.name}')">🔄</span>
-                <span style="color:#ef4444; cursor:pointer; font-weight:bold;" onclick="deleteStaff('${s.name}')">×</span>
+                <div class="avatar">${s.name.charAt(0)}</div>
+                <b>${s.name}さん</b>
+                <span class="tail">
+                    <label class="sw-wrap" title="チューター資格">チューター<span class="sw"><input type="checkbox" ${s.is_tutor ? "checked" : ""} onchange="toggleTutor('${s.name}', ${s.is_tutor})"><span></span></span></label>
+                    <button class="icon-btn" title="パスワード初期化" onclick="resetPassword('${s.name}')"><svg class="i"><use href="#i-key"/></svg></button>
+                    <button class="icon-btn del" title="削除" onclick="deleteStaff('${s.name}')"><svg class="i"><use href="#i-trash"/></svg></button>
+                </span>
             `;
             tagContainer.appendChild(div);
 
@@ -334,15 +617,30 @@
             let color = sh.is_cancelled ? '#94a3b8' : (ROLE_COLORS[sh.role] || '#3b82f6');
             let icon = (sh.note && sh.note.trim() !== "") ? "✉️ " : "";
             let mod = sh.is_modified ? "【変更】" : "";
-            let conf = sh.is_confirmed ? "" : "【未】";
 
             calendar.addEvent({
-                title: `${icon}${mod}${conf}${sh.staff_name}さん(${sh.shift_time})`,
+                title: `${icon}${mod}${sh.staff_name}さん(${sh.shift_time})`,
                 start: sh.work_date,
                 backgroundColor: color, borderColor: color,
+                classNames: sh.is_confirmed ? [] : ['unconf'],  // 未確定は半透明＋点線
                 extendedProps: { raw: sh }
             });
         });
+        updateShiftStats(shData || []);
+    }
+
+    // 未確定件数・今月の確定件数を、数値カード・上部バッジ・メニューに反映
+    function updateShiftStats(list) {
+        const ym = flatpickr.formatDate(new Date(), "Y-m");
+        const pending = list.filter(s => !s.is_confirmed).length;
+        const confirmed = list.filter(s => s.is_confirmed && !s.is_cancelled && (s.work_date || '').startsWith(ym)).length;
+        document.getElementById('kpi-pending').textContent = pending;
+        document.getElementById('kpi-confirmed').textContent = confirmed;
+        const pill = document.getElementById('pending-pill');
+        const nav = document.getElementById('nav-pending');
+        pill.textContent = `未確定 ${pending}件`;
+        nav.textContent = pending;
+        pill.hidden = nav.hidden = (pending === 0);
     }
 
     // 代行入力の送信処理
@@ -372,7 +670,8 @@
             alert("登録に失敗しました: " + error.message);
         } else {
             alert(`${staff}さんのシフトを登録しました。`);
-            document.getElementById('proxy-date').value = ''; // 日付をリセット
+            proxyFp.clear(); // 日付をリセット
+            closeProxyModal();
             fetchAll();
         }
     };
@@ -486,22 +785,35 @@
     async function loadTestList() {
         const list = await getTestSchedule();
         const el = document.getElementById('test-list');
+        const countEl = document.getElementById('test-count');
         if (!list || list.length === 0) {
-            el.innerHTML = '<p style="color:#94a3b8; text-align:center; margin:16px 0;">テスト日程はまだ登録されていません</p>';
+            el.innerHTML = '<p class="empty">テスト日程はまだ登録されていません</p>';
+            countEl.textContent = '';
             return;
         }
         list.sort((a, b) => a.date.localeCompare(b.date));
-        el.innerHTML = list.map(t => `
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid #f1f5f9;">
-                <div>
-                    <span style="color:#7c3aed; font-weight:bold; font-size:0.9rem;">${t.date}</span>
-                    <span style="margin-left:8px; font-weight:bold;">${t.display}</span>
-                    ${t.grades ? `<span style="margin-left:6px; font-size:0.75rem; color:#64748b;">${t.grades}年</span>` : ''}
-                    <span style="margin-left:6px; font-size:0.75rem; padding:2px 5px; border-radius:4px; background:${t.type === 'mae_uke' ? '#ddd6fe' : '#e0e7ff'}; color:${t.type === 'mae_uke' ? '#6d28d9' : '#3730a3'};">${t.type === 'mae_uke' ? '前受け' : 'テスト'}</span>
-                </div>
-                <button onclick="deleteTest('${t.id}')" style="flex-shrink:0; background:#fef2f2; color:#ef4444; border:1px solid #fecaca; border-radius:4px; padding:2px 10px; cursor:pointer; font-size:0.8rem;">削除</button>
-            </div>
-        `).join('');
+        const today = flatpickr.formatDate(new Date(), "Y-m-d");
+        const thisYear = today.slice(0, 4);
+        countEl.textContent = `全${list.length}件（今日以降 ${list.filter(t => t.date >= today).length}件）`;
+        el.innerHTML = list.map(t => {
+            const p = t.date.split('-');
+            const wd = WEEKDAY_LABELS[new Date(t.date + 'T00:00:00').getDay()];
+            const md = (p[0] !== thisYear ? p[0] + '/' : '') + `${parseInt(p[1])}/${parseInt(p[2])}`;
+            const isMae = t.type === 'mae_uke';
+            return `<div class="li${t.date < today ? ' past' : ''}">
+                <span class="date">${md}（${wd}）</span>
+                <span class="badge ${isMae ? 'b-mae' : 'b-test'}">${isMae ? '前受け' : 'テスト'}</span>
+                <b>${t.display}</b>${t.grades ? `<span class="meta">${t.grades}年</span>` : ''}
+                <span class="tail"><button class="icon-btn del" title="削除" onclick="deleteTest('${t.id}')"><svg class="i"><use href="#i-trash"/></svg></button></span>
+            </div>`;
+        }).join('');
+    }
+
+    // テスト日程の一覧を「今日以降の最初の行」まで送る（過去分は上に薄く残る）
+    function scrollTestListToUpcoming() {
+        const el = document.getElementById('test-list');
+        const first = el.querySelector('.li:not(.past)');
+        if (first) el.scrollTop = first.offsetTop - el.offsetTop;
     }
 
     window.deleteTest = async (id) => {
@@ -548,7 +860,9 @@
         return `${y}-${m}-${d}`;
     }
 
-    document.getElementById('load-initial-tests-btn').onclick = async () => {
+    // 一括登録ボタンはHTMLから撤去済み（来年度用にJSのみ保持）。ボタンが無いときは何もしない
+    const loadInitialTestsBtn = document.getElementById('load-initial-tests-btn');
+    if (loadInitialTestsBtn) loadInitialTestsBtn.onclick = async () => {
         if (!confirm('⚠️ 【警告】プログラムを内部的に破壊する危険があるので、作成者以外は触らないでください。\n\nテスト日程を登録します。\n※ テスト日程と前受けが一括登録されます。\n※ 既存データに追記されます。\n\n本当に実行しますか？')) return;
 
         const initial2026 = [
@@ -658,6 +972,37 @@
         alert(`${cutoffStr} より前のシフトデータを削除しました。`);
         fetchAll();
     };
+
+    // ===== ページ切り替え（左メニュー／スマホ下部タブ） =====
+    const PAGE_INFO = {
+        shift:    ['シフト', '希望の確認・確定と、代行入力'],
+        recruit:  ['募集・お知らせ', 'お知らせ・募集停止・休校日・勤務時間'],
+        test:     ['テスト日程', 'テスト・前受けの日程'],
+        staff:    ['スタッフ', 'アルバイトの登録とチューター資格'],
+        settings: ['設定', '通知設定とデータ整理']
+    };
+    function showPage(p) {
+        if (!PAGE_INFO[p]) p = 'shift';
+        document.querySelectorAll('[data-p]').forEach(a => a.classList.toggle('on', a.dataset.p === p));
+        document.querySelectorAll('.page').forEach(s => s.classList.toggle('on', s.id === 'p-' + p));
+        document.getElementById('page-title').textContent = PAGE_INFO[p][0];
+        document.getElementById('page-sub').textContent = PAGE_INFO[p][1];
+        if (p === 'shift' && calendar) setTimeout(() => calendar.updateSize(), 0);
+        if (p === 'test') setTimeout(scrollTestListToUpcoming, 0);
+        window.scrollTo(0, 0);
+    }
+    document.querySelectorAll('[data-p]').forEach(a => a.onclick = () => showPage(a.dataset.p));
+
+    // ===== 小窓（代行入力・シフト編集） =====
+    function openProxyModal() { document.getElementById('proxy-modal').style.display = 'flex'; }
+    function closeProxyModal() { document.getElementById('proxy-modal').style.display = 'none'; }
+    // 背景クリック・Escキーで閉じる
+    document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
+        if (e.target === m) m.style.display = 'none';
+    }));
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+    });
 </script>
 </body>
 </html>
