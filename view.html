@@ -155,7 +155,9 @@
             displayEventTime: false,
             dayCellClassNames: function(arg) {
                 const dateStr = fmtLocalDate(arg.date);
-                const isHoliday = (holidayConfig.weekdays || []).includes(arg.date.getDay())
+                // 定休曜日でも open_dates に入っている日（臨時で開ける日）は黒く塗らない
+                const isHoliday = ((holidayConfig.weekdays || []).includes(arg.date.getDay())
+                        && !(holidayConfig.open_dates || []).includes(dateStr))
                     || (holidayConfig.dates || []).includes(dateStr);
                 if (isHoliday) return ['holiday-cell'];
                 const entry = testSchedule.find(e => e.date === dateStr);

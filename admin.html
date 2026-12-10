@@ -446,11 +446,15 @@
         wdContainer.appendChild(wrap);
     });
 
+    // 臨時で開ける日（定休曜日の例外）。画面では編集しないが、休校日を保存したときに消えないよう持っておく
+    let holidayOpenDates = [];
+
     async function loadHolidayConfig() {
         const { data } = await _supabase.from('settings').select('value').eq('key', 'holiday_config');
         if (data && data[0]) {
             try {
                 const cfg = JSON.parse(data[0].value);
+                holidayOpenDates = cfg.open_dates || [];
                 document.querySelectorAll('.hol-wd').forEach(cb => {
                     cb.checked = cfg.weekdays?.includes(parseInt(cb.value)) || false;
                 });
@@ -462,7 +466,7 @@
     document.getElementById('save-holiday-btn').onclick = async () => {
         const weekdays = Array.from(document.querySelectorAll('.hol-wd:checked')).map(cb => parseInt(cb.value));
         const dates = holidayFp.selectedDates.map(d => flatpickr.formatDate(d, "Y-m-d"));
-        const config = { weekdays, dates };
+        const config = { weekdays, dates, open_dates: holidayOpenDates };
         const { error } = await _supabase.from('settings').upsert({ key: 'holiday_config', value: JSON.stringify(config) });
         if (error) { alert("保存に失敗: " + error.message); } else { alert("休校日を保存しました"); }
     };

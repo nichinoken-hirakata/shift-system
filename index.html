@@ -760,7 +760,11 @@
         if (document.getElementById('role-select').value !== 'テスト監督') return;
         const entry = testScheduleData.find(t => t.date === dateStr);
         if (!entry) return;
-        if (entry.type === 'mae_uke') {
+        if (entry.start && entry.end) {
+            // 日程の行に監督の時刻があれば、それを使う（冬期講習など）
+            document.getElementById('start-time').value = entry.start;
+            document.getElementById('end-time').value = entry.end;
+        } else if (entry.type === 'mae_uke') {
             document.getElementById('start-time').value = '16:30';
             document.getElementById('end-time').value = '21:15';
         } else {
@@ -798,7 +802,9 @@
 
         const disableList = [];
         if (holidayCfg.weekdays?.length) {
-            disableList.push(date => holidayCfg.weekdays.includes(date.getDay()));
+            // 定休曜日でも open_dates に入っている日（臨時で開ける日）は選べるようにする
+            disableList.push(date => holidayCfg.weekdays.includes(date.getDay())
+                && !(holidayCfg.open_dates || []).includes(flatpickr.formatDate(date, "Y-m-d")));
         }
         if (holidayCfg.dates?.length) disableList.push(...holidayCfg.dates);
         disableList.push(date => isRecruitClosed(flatpickr.formatDate(date, "Y-m-d"), role));
@@ -848,7 +854,8 @@
             const p = t.date.split('-');
             const label = `${parseInt(p[1])}/${parseInt(p[2])}`;
             const typeStr = t.type === 'mae_uke' ? '【前受け】' : '【テスト】';
-            return `${label} ${typeStr} ${t.display}${t.grades ? '（' + t.grades + '年）' : ''}`;
+            const timeStr = (t.start && t.end) ? ` ${t.start}〜${t.end}` : '';
+            return `${label} ${typeStr} ${t.display}${t.grades ? '（' + t.grades + '年）' : ''}${timeStr}`;
         });
 
         el.style.display = 'block';
