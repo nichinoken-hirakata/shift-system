@@ -474,7 +474,15 @@
     const ADMIN_PASSWORD = "hirakata-admin"; 
 
     // ページ読み込み時にパスワードを確認
-    const inputPass = prompt("管理者パスワードを入力してください");
+    // 一度正しく入れた端末では覚えておき、次からは聞かない（パスワードを変えたら、もう一度聞く）
+    const PASS_STORE_KEY = 'shift_admin_pass';
+    let savedPass = null;
+    try { savedPass = localStorage.getItem(PASS_STORE_KEY); } catch (e) {}
+    const inputPass = (savedPass === ADMIN_PASSWORD) ? savedPass : prompt("管理者パスワードを入力してください");
+    try {
+        if (inputPass === ADMIN_PASSWORD) localStorage.setItem(PASS_STORE_KEY, inputPass);
+        else localStorage.removeItem(PASS_STORE_KEY);
+    } catch (e) {}
 
     if (inputPass !== ADMIN_PASSWORD) {
         alert("パスワードが違います。アクセスできません。");
