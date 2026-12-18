@@ -186,6 +186,59 @@
             .bottom a { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10.5px; font-weight:700; color:var(--faint); text-decoration:none; padding:4px 0; cursor:pointer; }
             .bottom a.on { color:var(--accent); }
         }
+        /* ===== スマホ（640px以下）：シフトは色の点＋日ごとの一覧 ===== */
+        .mdot, .day-panel { display:none; }
+        .b-unconf { background:#fff1f2; color:#be123c; }
+        .b-mod { background:#fef3c7; color:#b45309; }
+        .b-cancel { background:#f1f5f9; color:#64748b; }
+        @media (max-width:640px) {
+            .fc .fc-toolbar-title { font-size:16px; }
+            .fc .fc-button { padding:5px 10px; }
+            .fc .fc-daygrid-day-frame { min-height:54px; cursor:pointer; }
+            .fc .fc-daygrid-day-number { padding:4px 6px; }
+            .fc .fc-daygrid-day-events { display:flex; flex-wrap:wrap; gap:3px; padding:0 4px 5px; margin:0 !important; min-height:0 !important; }
+            .fc .fc-daygrid-event-harness { margin:0 !important; position:static !important; }
+            .fc .fc-daygrid-event { background:none !important; padding:0 !important; margin:0 !important; border-radius:50% !important; }
+            .fc .fc-daygrid-event .fc-event-main { display:none; }
+            .fc .fc-daygrid-day-bottom { display:none; }
+            .fc .unconf { opacity:1; outline:0; }
+            .mdot { display:block; width:9px; height:9px; border-radius:50%; background:var(--c); }
+            .mdot.hollow { background:#fff; box-shadow:inset 0 0 0 2px var(--c); }
+            .fc td.is-sel .fc-daygrid-day-frame { background:var(--accent-soft); box-shadow:inset 0 0 0 2px var(--accent); border-radius:8px; }
+            .fc td.is-sel .fc-daygrid-day-number { color:var(--accent); }
+
+            .lg-unconf .dot { background:#fff !important; outline:0 !important; box-shadow:inset 0 0 0 2px #64748b; }
+            .day-panel { display:block; margin-top:14px; padding-top:14px; border-top:1px solid var(--line2); }
+            .day-h { display:flex; align-items:baseline; gap:8px; margin-bottom:8px; }
+            .day-h b { font-size:15px; }
+            .day-h .meta { color:var(--muted); font-size:12.5px; }
+            .dl-row { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:#fff; border:0; border-bottom:1px solid var(--line2);
+                padding:11px 12px 11px 0; font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+            .dl-row:last-child { border-bottom:0; }
+            .dl-row:active { background:#f8fafc; }
+            .dl-row.is-cancel { opacity:.55; }
+            .dl-bar { width:4px; align-self:stretch; border-radius:0 4px 4px 0; flex-shrink:0; }
+            .dl-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+            .dl-name { font-weight:700; font-size:15px; }
+            .dl-sub { display:flex; align-items:center; gap:6px; flex-wrap:wrap; color:var(--muted); font-size:12px; }
+            .dl-note { color:#b45309; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+            .dl-time { font-weight:700; font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+            .day-add { margin-top:10px; }
+
+            /* テスト日程：ゴミ箱を1行目の右に寄せて、1件を2行に収める */
+            #test-list .li { display:grid; grid-template-columns:auto auto 1fr auto; column-gap:8px; row-gap:0; align-items:center; }
+            #test-list .li .date { grid-column:1; grid-row:1; min-width:0; }
+            #test-list .li .badge { grid-column:2; grid-row:1; justify-self:start; }
+            #test-list .li .meta { grid-column:3; grid-row:1; }
+            #test-list .li > b { grid-column:1 / 4; grid-row:2; }
+            #test-list .li .tail { grid-column:4; grid-row:1 / 3; margin:0; }
+
+            /* スタッフ：名前とスイッチ・ボタンを1行に */
+            #staff-tags .li { flex-wrap:nowrap; gap:10px; }
+            #staff-tags .li > b { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+            #staff-tags .li .tail { flex-wrap:nowrap; }
+            #staff-tags .sw-wrap { font-size:0; gap:0; margin-right:2px; }
+        }
     </style>
 </head>
 <body>
@@ -245,13 +298,19 @@
                             <span><i class="dot" style="background:var(--proctor)"></i>テスト監督</span>
                             <span><i class="dot" style="background:var(--office)"></i>事務</span>
                             <span><i class="dot" style="background:var(--cancel)"></i>欠勤</span>
-                            <span><i class="dot" style="background:#cbd5e1;outline:1.5px dashed #64748b"></i>未確定</span>
+                            <span class="lg-unconf"><i class="dot" style="background:#cbd5e1;outline:1.5px dashed #64748b"></i>未確定</span>
                             <span>✉️ メッセージあり</span>
                         </div>
                     </div>
                     <div class="act"><button class="btn btn-ghost" onclick="openProxyModal()"><svg class="i"><use href="#i-plus"/></svg>代行入力</button></div>
                 </div>
                 <div id="calendar"></div>
+                <!-- スマホ：選んだ日のシフト一覧 -->
+                <div class="day-panel" id="day-panel">
+                    <div class="day-h"><b id="day-title"></b><span class="meta" id="day-count"></span></div>
+                    <div class="list" id="day-items"></div>
+                    <button class="btn btn-ghost btn-block day-add" onclick="openProxyForDay()"><svg class="i"><use href="#i-plus"/></svg>この日に代行入力</button>
+                </div>
             </div>
         </section>
 
@@ -430,6 +489,9 @@
     
     let calendar;
     let editingShift = null;
+    let allShifts = [];                                         // 読み込んだシフト（スマホの日ごとの一覧に使う）
+    let selectedDate = flatpickr.formatDate(new Date(), "Y-m-d"); // スマホで選んでいる日
+    const phoneMQ = window.matchMedia('(max-width: 640px)');
 
     const adminFp = flatpickr("#default-date-picker", { mode: "multiple", dateFormat: "Y-m-d", locale: "ja" });
     const proxyFp = flatpickr("#proxy-date", { dateFormat: "Y-m-d", locale: "ja" });
@@ -554,9 +616,32 @@
             headerToolbar: { left: 'title', center: '', right: 'prev,today,next' },
             buttonText: { today: '今月' },
             dayCellContent: arg => arg.dayNumberText.replace('日', ''),
-            eventClick: (info) => openModal(info.event.extendedProps.raw)
+            // スマホでは札を押しても日を選ぶだけ（下の一覧から開く）
+            eventClick: (info) => { if (!phoneMQ.matches) openModal(info.event.extendedProps.raw); },
+            // スマホ用の色の点（PCでは隠れている）
+            eventDidMount: (info) => {
+                const sh = info.event.extendedProps.raw;
+                info.el.insertAdjacentHTML('afterbegin', `<span class="mdot${sh.is_confirmed ? '' : ' hollow'}" style="--c:${info.event.backgroundColor}"></span>`);
+            },
+            // 月を変えたら、その月の中の日を選び直す（今日がその月なら今日）
+            datesSet: (info) => {
+                const s = flatpickr.formatDate(info.view.currentStart, "Y-m-d");
+                const e = flatpickr.formatDate(info.view.currentEnd, "Y-m-d");
+                if (selectedDate < s || selectedDate >= e) {
+                    const t = flatpickr.formatDate(new Date(), "Y-m-d");
+                    selectedDate = (t >= s && t < e) ? t : s;
+                }
+                setTimeout(markSelectedDay, 0);
+                renderDayList();
+            }
         });
         calendar.render();
+        // スマホ：日付のマスを押したら、その日のシフトを下に出す
+        document.getElementById('calendar').addEventListener('click', e => {
+            if (!phoneMQ.matches) return;
+            const td = e.target.closest('td.fc-daygrid-day');
+            if (td && td.dataset.date) selectDay(td.dataset.date);
+        });
         fetchAll();
         loadSettings();
         loadHolidayConfig();
@@ -631,6 +716,50 @@
             });
         });
         updateShiftStats(shData || []);
+        allShifts = shData || [];
+        renderDayList();
+    }
+
+    // ===== スマホ：選んだ日のシフト一覧 =====
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function markSelectedDay() {
+        document.querySelectorAll('#calendar td.fc-daygrid-day').forEach(td => td.classList.toggle('is-sel', td.dataset.date === selectedDate));
+    }
+    function selectDay(dateStr) {
+        selectedDate = dateStr;
+        markSelectedDay();
+        renderDayList();
+    }
+    function renderDayList() {
+        const box = document.getElementById('day-items');
+        if (!box) return;
+        const d = new Date(selectedDate + 'T00:00:00');
+        document.getElementById('day-title').textContent = `${d.getMonth() + 1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）のシフト`;
+        const items = allShifts.filter(s => s.work_date === selectedDate)
+            .sort((a, b) => (a.shift_time || '').localeCompare(b.shift_time || '') || (a.staff_name || '').localeCompare(b.staff_name || '', 'ja'));
+        document.getElementById('day-count').textContent = items.length ? `${items.filter(s => !s.is_cancelled).length}人` : '';
+        if (!items.length) { box.innerHTML = '<p class="empty">この日のシフトはありません</p>'; return; }
+        box.innerHTML = items.map(s => {
+            const color = s.is_cancelled ? '#94a3b8' : (ROLE_COLORS[s.role] || '#3b82f6');
+            const tags = (s.is_confirmed ? '' : '<span class="badge b-unconf">未確定</span>')
+                + (s.is_modified ? '<span class="badge b-mod">変更</span>' : '')
+                + (s.is_cancelled ? '<span class="badge b-cancel">欠勤</span>' : '');
+            const note = (s.note && s.note.trim()) ? `<span class="dl-note">✉️ ${esc(s.note.trim())}</span>` : '';
+            return `<button type="button" class="dl-row${s.is_cancelled ? ' is-cancel' : ''}" data-id="${esc(s.id)}">
+                <span class="dl-bar" style="background:${color}"></span>
+                <span class="dl-main"><span class="dl-name">${esc(s.staff_name)}さん</span><span class="dl-sub">${esc(s.role)}${tags}</span>${note}</span>
+                <span class="dl-time">${esc(s.shift_time)}</span>
+            </button>`;
+        }).join('');
+        box.querySelectorAll('.dl-row').forEach(b => b.onclick = () => {
+            const sh = allShifts.find(x => String(x.id) === b.dataset.id);
+            if (sh) openModal(sh);
+        });
+    }
+    // 選んだ日を入れた状態で代行入力を開く
+    function openProxyForDay() {
+        proxyFp.setDate(selectedDate, true);
+        openProxyModal();
     }
 
     // 未確定件数・今月の確定件数を、数値カード・上部バッジ・メニューに反映
