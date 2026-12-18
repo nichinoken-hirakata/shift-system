@@ -89,8 +89,8 @@
                 print-color-adjust: exact !important;
             }
         }
-        /* ===== スマホ（640px以下の画面）：シフトは色の点＋日ごとの一覧 ===== */
-        .mdot, .day-panel { display:none; }
+        /* ===== スマホ（640px以下の画面）：シフトは名前の札＋日ごとの一覧 ===== */
+        .mname, .day-panel { display:none; }
         @media screen and (max-width:640px) {
             body { padding:10px; }
             .header { margin-bottom:12px; gap:10px; }
@@ -103,12 +103,15 @@
             .fc .fc-button { padding:5px 10px; }
             .fc .fc-daygrid-day-frame { min-height:54px; cursor:pointer; }
             .fc .fc-daygrid-day-number { padding:4px 5px; font-size:13px; }
-            .fc .fc-daygrid-day-events { display:flex; flex-wrap:wrap; gap:3px; padding:0 4px 5px; margin:0 !important; min-height:0 !important; }
+            .fc .fc-daygrid-day-events { display:flex; flex-direction:column; gap:2px; padding:0 2px 4px; margin:0 !important; min-height:0 !important; }
             .fc .fc-daygrid-event-harness { margin:0 !important; position:static !important; }
-            .fc .fc-daygrid-event { background:none !important; border:0 !important; padding:0 !important; margin:0 !important; border-radius:50% !important; }
+            .fc .fc-daygrid-event { background:none !important; border:0 !important; padding:0 !important; margin:0 !important; border-radius:3px !important; }
             .fc .fc-daygrid-event .fc-event-main { display:none; }
             .fc .fc-daygrid-day-bottom { display:none; }
-            .mdot { display:block; width:9px; height:9px; border-radius:50%; background:var(--c); }
+            .mname { display:block; background:var(--c); color:#fff; font-size:9.5px; font-weight:700; line-height:1.4; padding:0 2px; border-radius:3px;
+                white-space:nowrap; overflow:hidden; letter-spacing:-.3px; text-align:center; }
+            .mname.is-cancel { text-decoration:line-through; }
+            .mname.is-long { font-size:8.5px; letter-spacing:-.6px; padding:0 1px; }
             /* テスト日のマスは「テスト」「前受」とだけ出す（名前は下の一覧に） */
             .fc .fc-daygrid-day-top { flex-direction:column-reverse; align-items:flex-end; }
             .test-day-label { align-self:flex-start; font-size:0; line-height:1; padding:4px 0 0 4px; }
@@ -242,9 +245,11 @@
                     top.style.justifyContent = 'space-between';
                 }
             },
-            // スマホ用の色の点（PCでは隠れている）
+            // スマホ用の名前の札（PCでは隠れている）
             eventDidMount: function(info) {
-                info.el.insertAdjacentHTML('afterbegin', `<span class="mdot" style="--c:${info.event.backgroundColor}"></span>`);
+                const p = info.event.extendedProps;
+                const nm = (p.staffName || '').replace(/[\s\u3000]+/g, '');
+                info.el.insertAdjacentHTML('afterbegin', `<span class="mname${p.cancelled ? ' is-cancel' : ''}${nm.length >= 5 ? ' is-long' : ''}" style="--c:${info.event.backgroundColor}">${esc(nm)}</span>`);
             },
             // 月を変えたら、その月の中の日を選び直す（今日がその月なら今日）
             datesSet: function(info) {
@@ -278,7 +283,8 @@
                 title: `${modPrefix}${rolePrefix}${sh.staff_name}さん(${sh.shift_time})`,
                 start: sh.work_date,
                 backgroundColor: color,
-                borderColor: color
+                borderColor: color,
+                extendedProps: { staffName: sh.staff_name, cancelled: sh.is_cancelled }  // スマホの名前の札に使う
             });
         });
         allShifts = shData || [];
